@@ -38,7 +38,13 @@ El modelo y los datos no se incluyen en el repositorio. En un equipo nuevo hay q
 | `comparar.py` | Compara un MLP con cuatro variantes de la CNN |
 | `test_modelo.py` | Comprueba la preparación de los dibujos |
 | `templates/`, `static/` | Interfaz y animaciones |
-| `docs/` | Presentación y aplicación de la rúbrica |
+| `docs/` | Presentación |
+
+## Licencia
+
+Copyright (C) 2026 Adrián Sánchez Galera y José Manuel de Torres Domínguez.
+
+El código es software libre, con licencia [GNU GPL versión 3](LICENSE). Se distribuye sin ninguna garantía. Los dibujos y la tipografía conservan sus propias licencias.
 
 ## Créditos
 
