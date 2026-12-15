@@ -3,3 +3,5 @@ __pycache__/
 dataset/
 docs_pablo/
 resultados/
+
+tmp/
