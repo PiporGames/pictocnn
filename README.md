@@ -11,21 +11,12 @@ Autores: Adrián Sánchez Galera y José Manuel de Torres Domínguez.
 
 ## Instalación
 
-Necesita Python 3.13. Desde la carpeta del proyecto, en Windows:
+Necesita Python 3.13. Crea el entorno virtual `.venv` e instala las dependencias:
 
-```powershell
-py -3.13 -m venv .venv
-.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
+- **Windows:** abre `setup.cmd`.
+- **Linux:** ejecuta `./setup.sh`. Si no encuentra Python 3.13, usa el `python3` del sistema.
 
-En Linux:
-
-```bash
-python3.13 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-```
-
-La versión de PyTorch incluye CUDA 12.8. El entorno ocupa unos 4,4 GB. Si no hay una GPU NVIDIA compatible, usa la CPU y el entrenamiento tarda más.
+La versión de PyTorch incluye CUDA 12.8. El entorno ocupa unos 4,4 GB en Windows y 6,7 GB en Linux. Si no hay una GPU NVIDIA compatible, usa la CPU y el entrenamiento tarda más.
 
 ## Uso
 
@@ -40,6 +31,8 @@ El modelo y los datos no se incluyen en el repositorio. En un equipo nuevo hay q
 
 | Archivo | Contenido |
 |---|---|
+| `setup.cmd`, `setup.sh` | Instalación en Windows y Linux |
+| `iniciar.cmd`, `iniciar.sh` | Arranque en Windows y Linux |
 | `app.py` | Servidor web (Flask) |
 | `modelo.py` | Datos, red, entrenamiento y predicción |
 | `comparar.py` | Compara un MLP con cuatro variantes de la CNN |
