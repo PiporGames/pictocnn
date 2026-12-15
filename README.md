@@ -11,18 +11,25 @@ Autores: Adrián Sánchez Galera y José Manuel de Torres Domínguez.
 
 ## Instalación
 
-Necesita Windows y Python 3.13. Desde la carpeta del proyecto:
+Necesita Python 3.13. Desde la carpeta del proyecto, en Windows:
 
 ```powershell
 py -3.13 -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
+En Linux:
+
+```bash
+python3.13 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+```
+
 La versión de PyTorch incluye CUDA 12.8. El entorno ocupa unos 4,4 GB. Si no hay una GPU NVIDIA compatible, usa la CPU y el entrenamiento tarda más.
 
 ## Uso
 
-Abre `iniciar.cmd`. La aplicación se muestra en <http://127.0.0.1:5050>.
+Abre `iniciar.cmd` en Windows o ejecuta `./iniciar.sh` en Linux. La aplicación se muestra en <http://127.0.0.1:5050>.
 
 - **Entrenar modelo:** descarga los dibujos la primera vez (172 MB), entrena con los optimizadores elegidos y guarda el mejor. Con una RTX 5070, los tres tardan unos 80 segundos. Al terminar, sustituye al modelo anterior.
 - **Usar modelo:** reconoce lo que dibujas en el lienzo o una imagen PNG o JPEG con trazo oscuro sobre fondo claro.
