@@ -20,7 +20,7 @@ canvas{display:block;width:100%;height:auto}
 #dibujos span::after{content:'';width:4px;height:12px;border-inline:3px solid;opacity:.6}
 #dibujos[aria-pressed=true] span::after{width:0;height:0;border:7px solid transparent;border-left:10px solid currentColor;border-right:none}
 small{font:600 13px monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--green)}
-header small{margin-bottom:20px}
+header small{font:800 clamp(26px,3.4vw,38px) Manrope,sans-serif;letter-spacing:-.03em;text-transform:none;margin-bottom:12px}
 p{color:#516171;line-height:1.6;text-wrap:pretty;margin:12px 0 24px}
 header p{max-width:48ch;font-size:18px;margin:18px 0 0}
 h2{font-size:28px;letter-spacing:-.04em;margin:28px 0 0}
@@ -33,7 +33,7 @@ nav button:enabled:hover::after{transform:translateX(3px)}
 svg{width:36px;height:36px;stroke:var(--green);stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:680px){
   header:has(#dibujos:not([hidden])){padding:0;min-height:0}
-  header small{font-size:11px;width:70%;margin-bottom:12px}
+  header small{width:70%;margin-bottom:8px}
   header:has(#dibujos:not([hidden])) h1{width:70%}
   #dibujos{top:0;transform:none;width:min(30%,120px)}
   #dibujos span{bottom:0;gap:4px;font-size:13px}
@@ -132,7 +132,7 @@ tbody tr{border-bottom:1px solid var(--line)}
 <main>
   <button id="volver" hidden>← Menú</button>
   <header>
-    <small>PictoCNN · Red neuronal convolucional</small>
+    <small>PictoCNN</small>
     <h1>Del trazo a la palabra.</h1>
     <p>Una red convolucional que reconoce diez tipos de dibujo hechos a mano.</p>
     <button id="dibujos" aria-label="Pausar animación de dibujos" aria-pressed="false">
