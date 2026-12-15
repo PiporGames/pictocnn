@@ -1,4 +1,4 @@
-# Reconocimiento de dibujos a mano mediante una CNN
+# PictoCNN: reconocimiento de dibujos a mano mediante una CNN
 
 El proyecto clasifica un dibujo en una de diez categorías: manzana, pez, casa, árbol, estrella, paraguas, gafas, bicicleta, flor y gato. Usa las redes de clase (MLP y CNN, Tema 4) en PyTorch y una interfaz web para entrenar y dibujar en directo.
 
