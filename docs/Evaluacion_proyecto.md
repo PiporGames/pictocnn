@@ -1,80 +1,95 @@
-# ¿Es apto el proyecto de reconocimiento de letras mediante una CNN?
+# Reconocimiento de dibujos a mano mediante una CNN
 
-**Sí.** Sign Language MNIST permite abordar los diez criterios de la rúbrica de diciembre de 2026 con una CNN pequeña y una demostración que cabe en diez minutos. La principal ventaja es que podemos adaptar el ejemplo de clase y dedicar tiempo a explicar los resultados. Esta valoración es previa al entrenamiento.
+El proyecto clasifica un dibujo en una de diez categorías: manzana, pez, casa, árbol, estrella, paraguas, gafas, bicicleta, flor y gato. Usa las redes de clase (MLP y CNN, Tema 4) en PyTorch y una interfaz web para entrenar y dibujar en directo.
 
-**Pregunta experimental:** con la misma CNN y el mismo presupuesto de entrenamiento, ¿qué configuración de optimizador obtiene mejor rendimiento en validación y qué letras confunde el modelo seleccionado?
+**Resultado:** 96,67 % de exactitud y F1 macro de 0,967 en 20.000 dibujos de prueba.
+
+**Pregunta experimental:** ¿cuánto aporta una CNN frente a un perceptrón multicapa, y qué optimizador consigue la menor pérdida de validación?
 
 ## Aplicación de la rúbrica
 
 ### 01. Definición del problema
 
-Clasificar una imagen de una mano en una de 24 letras estáticas del alfabeto manual de la lengua de signos americana (ASL). Una aplicación posible es dar feedback durante el aprendizaje del alfabeto. El sistema no traduce conversaciones ni reconoce las letras J y Z, que requieren movimiento.
+Cada imagen contiene un solo dibujo y tiene una sola etiqueta: es un problema de clasificación de imágenes, el caso de uso natural de una CNN. El sistema siempre elige una de las diez categorías, aunque se dibuje otra cosa.
 
 ### 02. Arquitectura
 
-Una CNN aprovecha la proximidad entre píxeles y comparte filtros para reconocer contornos y posiciones de los dedos en distintas zonas. Un perceptrón multicapa sobre píxeles aplanados no incorpora esa estructura espacial. Cada imagen tiene una sola etiqueta, por lo que no hace falta localizar objetos con YOLO.
+Una CNN aprovecha la proximidad entre píxeles y comparte filtros para reconocer bordes y formas en distintas zonas. No hace falta localizar objetos con YOLO porque solo hay un dibujo por imagen.
 
-| Capa propuesta | Dimensiones de salida |
+| Capa | Dimensiones de salida |
 |---|---|
 | Entrada en escala de grises | 28 × 28 × 1 |
-| Conv2D, 32 filtros de 3 × 3, `same`, ReLU | 28 × 28 × 32 |
-| MaxPooling 2 × 2 | 14 × 14 × 32 |
-| Conv2D, 64 filtros de 3 × 3, `same`, ReLU | 14 × 14 × 64 |
-| MaxPooling 2 × 2 | 7 × 7 × 64 |
-| Flatten | 3.136 |
-| Densa con ReLU y Dropout del 30 % | 64 |
-| Densa con Softmax | 24 probabilidades |
+| Conv. 3 × 3 (32), normalización por lotes, ReLU, max pooling | 14 × 14 × 32 |
+| Conv. 3 × 3 (64), normalización por lotes, ReLU, max pooling | 7 × 7 × 64 |
+| Conv. 3 × 3 (128), normalización por lotes, ReLU, max pooling | 3 × 3 × 128 |
+| Aplanado | 1.152 |
+| Densa con ReLU y dropout del 30 % | 128 |
+| Salida (softmax al predecir) | 10 probabilidades |
+
+Tiene 241.994 parámetros entrenables.
 
 ### 03. Dataset y preprocesamiento
 
-[Sign Language MNIST en Kaggle](https://www.kaggle.com/datasets/datamunge/sign-language-mnist) · CC0, dominio público. Contiene 27.455 imágenes de entrenamiento y 7.172 de test. Cada fila del CSV incluye una etiqueta y 784 intensidades de píxel.
+[Quick, Draw!](https://github.com/googlecreativelab/quickdraw-dataset), de Google, con licencia CC BY 4.0. Se descargan los primeros 22.000 dibujos de cada categoría (172 MB en total), ya reducidos a 28 × 28.
 
-- Mostrar ejemplos, contar imágenes por clase en cada partición y comprobar valores ausentes y duplicados entre particiones.
-- Dividir los píxeles por 255 y reorganizarlos como `28 × 28 × 1`. No hace falta interpolar ni cambiar la resolución.
-- **Recodificar las etiquetas:** los índices originales van de 0 a 24, pero falta el 9 (J). Restar 1 a los mayores que 9 para obtener índices de 0 a 23. Conservar la correspondencia inversa para mostrar las letras.
-- Reservar el 20 % del entrenamiento para validación estratificada: 21.964 imágenes para entrenar y 5.491 para validar. Mantener aparte las 7.172 de test.
+- **Particiones:** 160.000 para entrenar, 40.000 para validar y 20.000 para la prueba, con el mismo número por categoría. No hay dibujos idénticos entre desarrollo y prueba.
+- **Escala:** los píxeles pasan de 0–255 a un intervalo de −1 a 1.
+- **Dibujos de la web:** se centran, se escalan y se iguala el grosor del trazo para que lleguen a la red como los datos de entrenamiento.
 
 ### 04. Configuración y entrenamiento
 
-Usar entropía cruzada categórica dispersa porque las etiquetas son enteras. Probar Adam (`0,001`), RMSprop (`0,001`) y SGD (`0,01`) como puntos de partida, con lotes de 64 y un máximo de 10 épocas para limitar el tiempo. Usar inicialización He en las capas ReLU y Glorot en la salida.
-
-Mantener las mismas particiones, pesos iniciales y orden de ejemplos. Como las tasas difieren, comparar **configuraciones completas** y limitar las conclusiones a los valores probados. Si falta tiempo, priorizar Adam y SGD.
+Entropía cruzada, lotes de 128 y un máximo de 10 épocas. Se comparan Adam (`0,001`), RMSprop (`0,001`) y SGD (`0,01`) con las mismas particiones y pesos iniciales. Inicialización He en las capas con ReLU y Glorot en la salida.
 
 ### 05. Mejora y generalización
 
-Aplicar Dropout para reducir la dependencia de neuronas concretas. Detener el entrenamiento tras dos épocas sin mejora de la pérdida de validación y restaurar los mejores pesos. Si las curvas muestran sobreajuste y queda tiempo, probar pequeños desplazamientos solo en entrenamiento.
+Dropout, normalización por lotes, reflejo horizontal aleatorio y parada temprana tras dos épocas sin mejora, recuperando los mejores pesos.
 
 ### 06. Resultados y evaluación experimental
 
-Presentar las curvas de pérdida y exactitud de entrenamiento y validación. Comparar en una tabla la mejor pérdida de validación, la exactitud en esa época y el tiempo de cada ejecución. Seleccionar por menor pérdida de validación. Evaluar el modelo elegido una sola vez en test con exactitud, F1 macro y matriz de confusión normalizada por clase real. El F1 macro da el mismo peso a cada letra.
+| Variante (Adam, validación) | Exactitud |
+|---|---|
+| MLP, 8.000 dibujos por categoría | 87,97 % |
+| CNN de 2 bloques, 8.000 | 95,03 % |
+| CNN de 2 bloques, 18.000 | 95,91 % |
+| Con normalización, reflejo y capa densa de 128 | 96,31 % |
+| Con un tercer bloque | 96,93 % |
+
+| Optimizador (red final) | Pérdida de validación | Exactitud de validación |
+|---|---|---|
+| **Adam** | **0,1066** | **96,76 %** |
+| RMSprop | 0,1251 | 96,11 % |
+| SGD | 0,1667 | 94,92 % |
 
 ### 07. Análisis crítico
 
-Identificar las dos letras que más se confunden y mostrar errores reales junto a ejemplos correctos. Examinar si se distinguen por detalles que se pierden a 28 × 28 píxeles. El conjunto contiene variantes aumentadas de imágenes originales: una partición aleatoria puede situar imágenes muy parecidas en entrenamiento y validación. El resultado no demuestra por sí solo que el modelo funcione con personas o fondos nuevos. Como mejora, evaluar con fotografías propias de participantes distintos.
+Las confusiones más frecuentes son árbol → flor (58 de 2.000) y flor → árbol (43): ambos son una copa redondeada sobre un tallo. La red puede estar muy segura cuando falla. Solo se usó una semilla y los datos vienen de un único juego. Mejoras posibles: una clase «otros» o un umbral de confianza, más categorías y varias semillas.
 
 ### 08. Implementación y reproducibilidad
 
-Partir de [`docs/CNN_MNIST_Keras.py`](docs/CNN_MNIST_Keras.py). **Corregir un detalle del ejemplo:** en la línea 134 se usa el test como validación. Sustituirlo por `(X_val, Y_val)` antes de comparar configuraciones. Documentar la descarga, las versiones de Python y dependencias, la semilla 42, el hardware y el comando de ejecución. Guardar modelo, historial y mapa de letras.
+```
+py -3.13 -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+iniciar.cmd
+```
+
+- `app.py` y `modelo.py`: aplicación, red y entrenamiento. Usa la GPU si está disponible.
+- `comparar.py`: repite la comparación de las cinco variantes.
+- `test_modelo.py`: comprueba la preparación de los dibujos.
 
 ### 09. Presentación y demostración
 
 | Tiempo | Contenido |
 |---|---|
-| 0:00–1:00 | Problema y ejemplo visual |
-| 1:00–2:30 | Dataset, clases y particiones |
-| 2:30–4:30 | Arquitectura y justificación |
-| 4:30–6:00 | Entrenamiento y comparación |
-| 6:00–8:00 | Curvas, métricas y errores |
-| 8:00–9:00 | Demo con el modelo guardado: un acierto y un fallo del test |
+| 0:00–1:25 | Problema y dataset |
+| 1:25–3:35 | Particiones y arquitectura |
+| 3:35–5:45 | Entrenamiento y comparación de redes |
+| 5:45–7:50 | Curvas, métricas y errores |
+| 7:50–9:00 | Demostración: dibujar en directo |
 | 9:00–10:00 | Conclusiones y límites |
-
-Preparar la demo en local con dos imágenes ya seleccionadas y una captura de respaldo. Reservar los cinco minutos posteriores para preguntas.
 
 ### 10. Defensa individual
 
-Cada integrante debería poder explicar, con los resultados delante:
-
-- **¿Para qué separar validación y test?** La validación guía decisiones; el test estima el rendimiento tras tomarlas.
-- **¿Por qué hay 24 salidas si aparece la etiqueta 24?** Los índices originales tienen un hueco y se recodifican antes de entrenar.
-- **¿El mejor optimizador es siempre el mismo?** El experimento solo compara estas tasas, esta inicialización y este presupuesto de entrenamiento.
-- **¿Funcionaría con una webcam?** Habría que comprobarlo con imágenes externas y condiciones de captura distintas.
+- **¿Para qué separar validación y prueba?** La validación guía las decisiones; la prueba estima el rendimiento tras tomarlas.
+- **¿Por qué la red no termina en softmax?** `CrossEntropyLoss` de PyTorch lo aplica internamente. Al predecir lo añadimos nosotros.
+- **¿Por qué el reflejo es horizontal y no vertical?** Un pez mirando al otro lado sigue siendo un pez; una casa del revés no es un dibujo habitual.
+- **¿Es Adam siempre el mejor?** El experimento solo compara estas tasas y este presupuesto de entrenamiento.

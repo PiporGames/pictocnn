@@ -10,20 +10,29 @@ tinta.addColorStop(1, '#14b8a6')
 ctx.fillStyle = tinta
 
 // Tres mosaicos de 15 × 15 puntos comparten las mismas posiciones entre escenas.
-const letras = [
-  ' ###   #### #    ',
-  '#   # #     #    ',
-  '#   # #     #    ',
-  '#####  ###  #    ',
-  '#   #     # #    ',
-  '#   #     # #    ',
-  '#   # ####  #####',
+// Casa, pez y estrella, un dibujo por mosaico.
+const dibujos = [
+  '       #                             #       ',
+  '      ###                            #       ',
+  '     ## ##          #####           # #      ',
+  '    ##   ##       ###   ###  #      # #      ',
+  '   ##     ##     ##       ####     #   #     ',
+  '  ##       ##   ##         ## ######   ######',
+  ' ##         ##  #  #        #  #           # ',
+  '#################           #   ##       ##  ',
+  '  #         #   #           #     #     #    ',
+  '  #   ###   #   ##         ##     #     #    ',
+  '  #   # #   #    ##       ####   #   #   #   ',
+  '  #   # #   #     ###   ###  #   #  # #  #   ',
+  '  #   # #   #       #####       #  #   #  #  ',
+  '  #   # #   #                   ###     ###  ',
+  '  ###########                   #         #  ',
 ]
 const vuelta = Math.PI * 2
 function punto(etapa, x, y, t) {
   const grupo = Math.floor((x+7)/15), u = x - grupo*15
   switch (etapa) {
-    case 'kaggle': {
+    case 'descarga': {
       // Capas de datos que caen y se apilan.
       const z = (grupo + 1.5 + t*.75) % 3
       return [(u-y)*13 + (z-1.5)*4, (u+y)*3 + (z-1.5)*34, 2.1*Math.min(1, z*2, (3-z)*2)]
@@ -51,9 +60,9 @@ function punto(etapa, x, y, t) {
       return [centro*168 + radio*Math.cos(angulo), 14 - 304*p*(1-p) + radio*Math.sin(angulo), 1.8]
     }
     case 'evaluacion': {
-      const letra = letras[Math.floor((y+7)/2)]?.[(grupo+1)*6 + Math.floor((u+7)/3)] === '#'
+      const trazo = dibujos[y+7][x+22] === '#'
       const lupa = Math.exp(-(((x-20*Math.sin(t*1.5))/5)**2))
-      return [grupo*166 + u*10, (y+.5)*(10 + 2*lupa), letra ? 3.4 + 1.4*lupa : .9 + lupa]
+      return [grupo*166 + u*10, (y+.5)*(10 + 2*lupa), trazo ? 3.4 + 1.4*lupa : .9 + lupa]
     }
     case 'fin':
     case 'error': {

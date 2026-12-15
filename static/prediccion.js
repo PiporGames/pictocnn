@@ -1,21 +1,21 @@
 const panel = document.querySelector('#prediccion')
 const buscar = selector => panel.querySelector(selector)
+const lienzo = buscar('#lienzo'), borrar = buscar('#borrar'), modo = buscar('#modo')
 const zona = buscar('#zona'), archivo = buscar('input'), imagen = buscar('#zona img')
-const camara = buscar('#camara'), video = buscar('video'), capturar = buscar('#capturar')
 const aviso = buscar('#aviso-prediccion'), resultado = buscar('#resultado')
 const inicial = aviso.textContent
-let version = 0, temporizador
+const ctx = lienzo.getContext('2d')
+let version = 0, trazos = [], puntero = null, ocupado = false, pendiente = false
 
-// Al cambiar de entrada se descartan permisos o predicciones pendientes de la anterior.
+// Al cambiar de entrada se descartan las predicciones pendientes de la anterior.
 function limpiar(mensaje = inicial) {
   version++
-  clearTimeout(temporizador)
-  video.srcObject?.getTracks().forEach(pista => pista.stop())
-  video.srcObject = null
-  video.hidden = capturar.hidden = imagen.hidden = resultado.hidden = true
-  zona.hidden = buscar('#zona span').hidden = aviso.hidden = false
-  buscar('#camara span').textContent = 'Usar webcam'
-  camara.setAttribute('aria-pressed', 'false')
+  trazos = []
+  puntero = null
+  pendiente = false
+  ctx.clearRect(0, 0, lienzo.width, lienzo.height)
+  resultado.hidden = imagen.hidden = true
+  buscar('#zona span').hidden = aviso.hidden = false
   URL.revokeObjectURL(imagen.src)
   imagen.removeAttribute('src')
   buscar('#entrada-cnn').removeAttribute('src')
@@ -24,27 +24,104 @@ function limpiar(mensaje = inicial) {
 
 async function analizar(blob, id) {
   const cuerpo = new FormData()
-  cuerpo.append('imagen', blob, blob.name || 'webcam.jpg')
+  cuerpo.append('imagen', blob, blob.name || 'dibujo.png')
   try {
     const r = await fetch('/predecir', {method:'POST', body:cuerpo})
     const datos = await r.json()
     if (id !== version) return
-    if (!r.ok) return limpiar(datos.error)
+    if (!r.ok) {
+      resultado.hidden = true
+      aviso.hidden = false
+      aviso.textContent = datos.error
+      return
+    }
     aviso.hidden = true
     resultado.hidden = false
-    const letra = buscar('#letra')
-    if (letra.value !== datos.letra) letra.value = datos.letra
+    const clase = buscar('#clase')
+    if (clase.value !== datos.clase) clase.value = datos.clase
     buscar('#entrada-cnn').src = datos.entrada
     panel.querySelectorAll('.candidato').forEach((fila, i) => {
-      const {letra, confianza} = datos.opciones[i]
-      fila.querySelector('b').textContent = letra
+      const {clase, confianza} = datos.opciones[i]
+      fila.querySelector('b').textContent = clase
       fila.querySelector('progress').value = confianza
       fila.querySelector('span').textContent = confianza < .0001 ? '< 0,01 %' : porcentaje(confianza)
     })
   } catch {
-    if (id === version) limpiar('No se pudo analizar la imagen. Comprueba la conexión con la aplicación.')
+    if (id !== version) return
+    resultado.hidden = true
+    aviso.hidden = false
+    aviso.textContent = 'No se pudo analizar la imagen. Comprueba la conexión con la aplicación.'
   }
 }
+
+function pintar(c, ancho, color) {
+  c.lineWidth = ancho
+  c.strokeStyle = color
+  c.lineCap = c.lineJoin = 'round'
+  c.beginPath()
+  for (const trazo of trazos) {
+    c.moveTo(...trazo[0])
+    for (const p of trazo) c.lineTo(...p)
+  }
+  c.stroke()
+}
+
+// Igual que Quick, Draw!: dibujo centrado en 256 unidades, trazo blanco de 16 y margen de 16.
+const copia = document.createElement('canvas')
+copia.width = copia.height = 304
+const mini = copia.getContext('2d')
+async function reconocer() {
+  if (ocupado) return pendiente = true
+  ocupado = true
+  pendiente = false
+  const id = version, puntos = trazos.flat()
+  const [x1, x2, y1, y2] = [0, 1].flatMap(eje => {
+    const valores = puntos.map(p => p[eje])
+    return [Math.min(...valores), Math.max(...valores)]
+  })
+  const escala = 256 / Math.max(x2-x1, y2-y1, 1)
+  mini.setTransform(1, 0, 0, 1, 0, 0)
+  mini.fillRect(0, 0, 304, 304)
+  mini.setTransform(escala, 0, 0, escala, 152 - escala*(x1+x2)/2, 152 - escala*(y1+y2)/2)
+  pintar(mini, 16/escala, 'white')
+  await analizar(await new Promise(listo => copia.toBlob(listo)), id)
+  ocupado = false
+  // Solo se analiza el estado más reciente, aunque la red tarde en responder.
+  if (pendiente) reconocer()
+}
+
+function posicion(e) {
+  const r = lienzo.getBoundingClientRect()
+  return [(e.clientX-r.left) * lienzo.width/r.width, (e.clientY-r.top) * lienzo.height/r.height]
+}
+lienzo.onpointerdown = e => {
+  if (puntero !== null || e.button) return
+  puntero = e.pointerId
+  lienzo.setPointerCapture(puntero)
+  trazos.push([posicion(e)])
+  pintar(ctx, 18, '#152638')
+}
+lienzo.onpointermove = e => {
+  if (e.pointerId !== puntero) return
+  trazos.at(-1).push(posicion(e))
+  ctx.clearRect(0, 0, lienzo.width, lienzo.height)
+  pintar(ctx, 18, '#152638')
+  reconocer()
+}
+lienzo.onpointerup = lienzo.onpointercancel = e => {
+  if (e.pointerId !== puntero) return
+  puntero = null
+  reconocer()
+}
+borrar.onclick = () => limpiar()
+
+function elegir(subir) {
+  lienzo.hidden = borrar.hidden = subir
+  zona.hidden = !subir
+  modo.textContent = subir ? 'Dibujar' : 'Subir imagen'
+  limpiar(subir ? 'Elige una imagen con un dibujo de trazo oscuro sobre fondo claro.' : inicial)
+}
+modo.onclick = () => elegir(zona.hidden)
 
 function cargar(foto) {
   if (!foto) return
@@ -74,55 +151,4 @@ zona.ondrop = e => {
   if (e.dataTransfer.files.length > 1) return limpiar('Arrastra una sola imagen cada vez.')
   cargar(e.dataTransfer.files[0])
 }
-
-// Recorte cuadrado y reflejado, igual que la vista de la webcam.
-const lienzo = document.createElement('canvas')
-lienzo.width = lienzo.height = 360
-const ctx = lienzo.getContext('2d')
-ctx.setTransform(-1, 0, 0, 1, 360, 0)
-function fotograma(id, fijar = false) {
-  if (id !== version) return
-  const w = video.videoWidth, h = video.videoHeight, lado = Math.min(w, h)
-  if (!lado) return limpiar('La webcam no está enviando vídeo.')
-  ctx.drawImage(video, (w-lado)/2, (h-lado)/2, lado, lado, 0, 0, 360, 360)
-  lienzo.toBlob(async foto => {
-    if (id !== version) return
-    if (!foto) return limpiar('No se pudo capturar la imagen.')
-    if (fijar) return cargar(foto)
-    await analizar(foto, id)
-    // Esperar al resultado evita acumular fotogramas si la red tarda en responder.
-    if (id === version) temporizador = setTimeout(() => fotograma(id), 350)
-  }, 'image/jpeg', .94)
-}
-
-camara.onclick = async () => {
-  if (!video.hidden) return limpiar()
-  if (!navigator.mediaDevices?.getUserMedia) return limpiar('La webcam requiere localhost o HTTPS y un navegador compatible.')
-  limpiar('Esperando permiso para usar la webcam…')
-  const id = version
-  zona.hidden = true
-  video.hidden = false
-  buscar('#camara span').textContent = 'Cerrar webcam'
-  camara.setAttribute('aria-pressed', 'true')
-  try {
-    const flujo = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}, audio:false})
-    if (id !== version) return flujo.getTracks().forEach(pista => pista.stop())
-    video.srcObject = flujo
-    flujo.getVideoTracks()[0].onended = () => {
-      if (id === version) limpiar('La webcam se ha desconectado.')
-    }
-    await video.play()
-    if (id !== version) return
-    capturar.hidden = false
-    aviso.textContent = 'Analizando en directo…'
-    fotograma(id)
-  } catch (error) {
-    if (id === version) limpiar(error.name === 'NotAllowedError'
-      ? 'Permite el acceso a la cámara en tu navegador o sube una imagen.'
-      : 'No se pudo abrir la webcam. Comprueba que esté conectada y libre.')
-  }
-}
-capturar.onclick = () => fotograma(version, true)
-new MutationObserver(() => { if (panel.hidden) limpiar() }).observe(panel, {attributeFilter:['hidden']})
-document.addEventListener('visibilitychange', () => { if (document.hidden && !video.hidden) limpiar() })
-window.addEventListener('pagehide', () => limpiar())
+new MutationObserver(() => { if (panel.hidden) elegir(false) }).observe(panel, {attributeFilter:['hidden']})

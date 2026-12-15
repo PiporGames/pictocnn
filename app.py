@@ -53,7 +53,7 @@ def entrenar():
         return {"error": str(error)}, 400
     with bloqueo:
         if not estado["activo"]:
-            estado = dict(activo=True, mensaje="Iniciando…", etapa="kaggle", paso=0,
+            estado = dict(activo=True, mensaje="Iniciando…", etapa="descarga", paso=0,
                           total=len(config["tasas"])*config["epocas"]+1, config=config, registro=[])
             Thread(target=ejecutar, args=(config,)).start()
     return consultar()
@@ -69,11 +69,12 @@ def predecir():
         if estado["activo"] or not modelo.MODELO.is_file():
             return {"error": "Modelo no disponible."}, 409
         if red is None:
-            from tensorflow import keras
-            red = keras.models.load_model(modelo.MODELO, compile=False)
+            red = modelo.cargar_red()
         try:
             return modelo.predecir(red, archivo.stream)
-        except (ValueError, OSError, Image.DecompressionBombError):
+        except ValueError as error:
+            return {"error": str(error)}, 400
+        except (OSError, Image.DecompressionBombError):
             return {"error": "Usa un PNG o JPEG válido de hasta 20 megapíxeles."}, 400
 
 

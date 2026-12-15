@@ -1,9 +1,8 @@
-// Siluetas de WPClipart, dominio público: commons.wikimedia.org/wiki/File:Sign_language_V.svg
-// Cada recuadro de gestos.png conserva 43 × 43 puntos. El brillo determina su radio.
-const control = document.querySelector('#gestos')
-const letra = control.querySelector('span')
+// Cada recuadro de dibujos.png conserva 43 × 43 puntos. El brillo determina su radio.
+const control = document.querySelector('#dibujos')
+const nombre = control.querySelector('span')
 const ctx = control.querySelector('canvas').getContext('2d')
-const letras = ' VLYWBC'
+const nombres = ['', 'Gato', 'Pez', 'Casa', 'Estrella', 'Manzana', 'Paraguas']
 const reducir = matchMedia('(prefers-reduced-motion: reduce)')
 const atlas = new Image()
 
@@ -65,7 +64,7 @@ atlas.onload = () => {
       if (avance >= 1) {
         indice = (indice+1) % formas.length
         transcurrido = 0
-        letra.textContent = letras[indice]
+        nombre.textContent = nombres[indice]
         dibujar(indice, 0)
       } else {
         dibujar(indice, avance)
@@ -85,8 +84,8 @@ atlas.onload = () => {
   reducir.onchange = () => { pausado = reducir.matches; actualizar() }
   document.addEventListener('visibilitychange', actualizar)
   new MutationObserver(actualizar).observe(control, {attributeFilter:['hidden']})
-  letra.textContent = letras[indice]
+  nombre.textContent = nombres[indice]
   dibujar(indice, 0)
   actualizar()
 }
-atlas.src = '/static/gestos.png'
+atlas.src = '/static/dibujos.png'
